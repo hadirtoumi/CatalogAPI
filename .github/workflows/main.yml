@@ -31,3 +31,6 @@ jobs:
           --no-build
           --configuration Release
           --filter "FullyQualifiedName~ProductUnitTests"
+          --logger "console;verbosity=detailed"
+
+          
