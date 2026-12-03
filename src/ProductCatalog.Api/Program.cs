@@ -13,18 +13,21 @@ builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
+// Ajout 1 : création du schéma, sauf en environnement "Testing"
+if (!app.Environment.IsEnvironment("Testing"))
+{
+    using (var scope = app.Services.CreateScope())
+    {
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.Database.EnsureCreated();
+    }
+}
+
 app.UseSwagger();
 app.UseSwaggerUI();
 
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    db.Database.EnsureCreated();
-}
-
 app.MapGet("/health", () => Results.Ok(new { status = "Healthy", timestamp = DateTime.UtcNow }))
     .WithName("HealthCheck");
-
 
 app.MapGet("/api/get-all-products", async (AppDbContext db) =>
     await db.Products.AsNoTracking().ToListAsync())
@@ -34,8 +37,9 @@ app.MapPost("/api/create-product", async (Product product, AppDbContext db) =>
 {
     db.Products.Add(product);
     await db.SaveChangesAsync();
-    return Results.Created($"/api/products/{product.Id}", product);
+    return Results.Created($"/api/get-product/{product.Id}", product);
 }).WithName("CreateProduct");
+
 app.MapGet("/api/get-product/{id:int}", async (int id, AppDbContext db) =>
 {
     var product = await db.Products.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
@@ -51,4 +55,8 @@ app.MapGet("/api/get-product/{id:int}", async (int id, AppDbContext db) =>
     return Results.Ok(product);
 })
 .WithName("GetProductById");
+
 app.Run();
+
+// Ajout 2 : rend Program accessible au projet de tests (toujours tout en bas)
+public partial class Program { }
